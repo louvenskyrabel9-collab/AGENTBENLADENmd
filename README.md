@@ -1,30 +1,49 @@
-<div </img>
- <p align="center">
-  <a href="#"><img src="http://readme-typing-svg.Agent Benladen.com?color=cyan&center=true&vCenter=true&multiline=false&lines=Agent Benladen-MD+ADVANCED+WHATSAPP+BOT+" alt=""></div>
-<p align="center">
-  <p align="center">
-   <a href="https://github.com/superstar-zimtk/Pretty-md">
-    <img alt="pretty-md docs" height="350" src="https://res.cloudinary.com/dptzpfgtm/image/upload/v1763085792/whatsapp_uploads/qiy0ytyqcbebyacrgbju.jpg">
-   </a>
-    
-</a>
-</p>
-<p align="center">
-<a href="https://github.com/superstar-zimtk"><img title="Author" src="https://img.shields.io/badge/Pretty-md-darkgreen?style=for-the-badge&logo=whatsapp"></a>
-<p/>
+const { 
+    default: makeWASocket, 
+    useMultiFileAuthState, 
+    DisconnectReason 
+} = require('@whiskeysockets/baileys');
+const { Boom } = require('@hapi/boom');
+const qrcode = require('qrcode-terminal');
 
-<p align="center">
-    <strong>1. FORK REPOSITORY</strong>
-  <br>
-    <a href="https://github.com/superstar-zimtk/Pretty-md/fork" target="_blank">
-        <img alt="Fork Repo" src="https://img.shields.io/badge/Fork%20Repo-100000?style=for-the-badge&logo=scan&logoColor=white&labelColor=darkblue&color=darkblue"/>
-    </a>
-</p>
+async function konekteBot() {
+    // Sove sesyon an nan folder "auth_info" pou ou pa bezwen scan chak fwa
+    const { state, saveCreds } = await useMultiFileAuthState('auth_info');
 
-<p align="center">
-    <strong>2. SESSION ID & DEPLOYMENTS</strong>
-    <br>
-    <a href="https://deploy-xhypher.pages.dev/" target="_blank">
-        <img alt="WEBSITE" src="https://img.shields.io/badge/Let%27s_Go-100000?style=for-the-badge&logo=scan&logoColor=white&labelColor=darkpink&color=darkpink"/>
-    </a>
-</p>
+    const sock = makeWASocket({
+        auth: state,
+        printQRInTerminal: true, // Sa ap afiche QR code la
+        browser: ["BenLaden-MD", "MacOS", "3.0.0"]
+    });
+
+    // Koute lè koneksyon an chanje
+    sock.ev.on('connection.update', (update) => {
+        const { connection, lastDisconnect } = update;
+        if (connection === 'close') {
+            const shouldReconnect = (lastDisconnect.error instanceof Boom)?.output?.statusCode !== DisconnectReason.loggedOut;
+            console.log('Koneksyon fèmen poutèt: ', lastDisconnect.error, ', ap rekoumanse: ', shouldReconnect);
+            if (shouldReconnect) konekteBot();
+        } else if (connection === 'open') {
+            console.log('Bot la konekte ak siksè! ✅');
+        }
+    });
+
+    // Sove kredansyèl yo lè yo chanje
+    sock.ev.on('creds.update', saveCreds);
+
+    // Koute mesaj ki antre yo
+    sock.ev.on('messages.upsert', async m => {
+        const msg = m.messages[0];
+        if (!msg.message || msg.key.fromMe) return;
+
+        const tent = msg.message.conversation || msg.message.extendedTextMessage?.text;
+        const from = msg.key.remoteJid;
+
+        // Repons senp pou tès
+        if (tent === '!pwent') {
+            await sock.sendMessage(from, { text: 'BenLaden-MD aktif! ⚡' });
+        }
+    });
+}
+
+konekteBot();
